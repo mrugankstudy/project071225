@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>For Hardika ❤️</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background-color: #ffe6ea;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: background-color 1s ease;
+        }
+
+        /* --- STAGE MANAGEMENT --- */
+        .stage {
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .active {
+            display: flex;
+        }
+
+        /* --- STAGE 1: VAULT --- */
+        .vault-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 300px;
+            width: 85%;
+        }
+        .vault-box h2 { color: #d32f2f; }
+        input {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin-top: 15px;
+            font-size: 1.1rem;
+            width: 80%;
+            text-align: center;
+            outline: none;
+        }
+        .btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: #ff4081;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* --- STAGE 2: SCRATCH CARD --- */
+        #scratch-container {
+            position: relative;
+            width: 320px;
+            height: 480px;
+            max-width: 90vw;
+            max-height: 80vh;
+        }
+        
+        /* The Ticket Design (Hidden behind scratch) */
+        #hidden-ticket {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            border-radius: 15px;
+            border: 2px dashed #ff4081; /* Ticket look */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        /* The Canvas (Scratch Layer) */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 15px;
+            cursor: crosshair;
+            z-index: 10;
+            touch-action: none; /* Crucial for mobile */
+        }
+        
+        .scratch-hint {
+            position: absolute;
+            bottom: -50px;
+            color: #888;
+            font-weight: bold;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-10px);}
+            60% {transform: translateY(-5px);}
+        }
+
+        /* --- STAGE 3: VIDEO & QUESTION --- */
+        video {
+            width: 100%;
+            max-height: 350px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none; /* Hidden until scratch is done */
+        }
+        
+        .question-box {
+            display: none; /* Hidden until video ends */
+            animation: popIn 0.5s ease;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .question-box h2 {
+            font-size: 1.5rem;
+            color: #d32f2f;
+            margin-bottom: 20px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+        .yes-btn { background: #4CAF50; }
+        .no-btn { background: #f44336; }
+
+        /* --- STAGE 4: SUCCESS (YES) --- */
+        #stage-success img {
+            width: 250px;
+            border-radius: 15px;
+            border: 5px solid white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            animation: popIn 0.8s ease;
+        }
+
+        /* --- STAGE 5: FAIL (NO) --- */
+        #stage-fail {
+            background-color: black;
+            color: white;
+        }
+        .fail-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.5rem;
+            max-width: 80%;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="stage-vault" class="stage active">
+        <div class="vault-box">
+            <h2>🔒 Hardika's Vault</h2>
+            <p>Enter our special date (DDMM)</p>
+            <input type="number" id="passwordInput" placeholder="Ex: 1402">
+            <button class="btn" onclick="checkPassword()">Unlock ❤️</button>
+            <p id="error-msg" style="color:red; display:none; margin-top:10px;">Wrong password!</p>
+        </div>
+    </div>
+
+    <div id="stage-scratch" class="stage">
+        <div id="scratch-container">
+            <div id="hidden-ticket">
+                <video id="myVideo" playsinline>
+                    <source src="video.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                
+                <div class="question-box" id="questionBox">
+                    <h2>Hardika, will you be my Valentine?</h2>
+                    <div class="btn-group">
+                        <button class="btn yes-btn" onclick="handleYes()">YES! ❤️</button>
+                        <button class="btn no-btn" onclick="handleNo()">No 💔</button>
+                    </div>
+                </div>
+            </div>
+            
+            <canvas id="scratchCanvas"></canvas>
+        </div>
+        <p class="scratch-hint">Scratch to reveal your ticket!</p>
+    </div>
+
+    <div id="stage-success" class="stage">
+        <h1>SHE SAID YES! 🎉</h1>
+        <img src="me.jpg" alt="Mrugank Happy">
+        <p>Best Valentine Ever! ❤️</p>
+        <button class="btn" onclick="location.reload()">Replay Memory</button>
+    </div>
+
+    <div id="stage-fail" class="stage">
+        <div class="fail-text" id="failText"></div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const CORRECT_PASSWORD = "1402"; // Change this to your real date!
+
+        // --- VARIABLES ---
+        const vaultStage = document.getElementById('stage-vault');
+        const scratchStage = document.getElementById('stage-scratch');
+        const successStage = document.getElementById('stage-success');
+        const failStage = document.getElementById('stage-fail');
+        const passwordInput = document.getElementById('passwordInput');
+        const errorMsg = document.getElementById('error-msg');
+        const myVideo = document.getElementById('myVideo');
+        const questionBox = document.getElementById('questionBox');
+        
+        // --- STAGE 1: PASSWORD ---
+        function checkPassword() {
+            if (passwordInput.value === CORRECT_PASSWORD) {
+                vaultStage.classList.remove('active');
+                scratchStage.classList.add('active');
+                initScratchCard(); // Start the scratch logic
+            } else {
+                errorMsg.style.display = 'block';
+                passwordInput.value = '';
+                // Shake effect
+                passwordInput.style.border = "1px solid red";
+                setTimeout(() => passwordInput.style.border = "1px solid #ccc", 500);
+            }
+        }
+
+        // --- STAGE 2: SCRATCH CARD LOGIC ---
+        function initScratchCard() {
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('scratch-container');
+            
+            // Set canvas size to match container exactly
+            canvas.width = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+
+            // Fill with Silver
+            ctx.fillStyle = '#C0C0C0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Add Text
+            ctx.fillStyle = '#000';
+            ctx.font = '20px Arial';
+            ctx.textAlign = "center";
+            ctx.fillText("Scratch Here!", canvas.width/2, canvas.height/2);
+
+            let isDrawing = false;
+
+            function scratch(x, y) {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(x, y, 30, 0, Math.PI * 2, false);
+                ctx.fill();
+            }
+
+            // Mouse & Touch Events
+            const events = {
+                mousedown: (e) => { isDrawing = true; scratch(e.offsetX, e.offsetY); },
+                mousemove: (e) => { if(isDrawing) { scratch(e.offsetX, e.offsetY); checkScratch(); } },
+                mouseup: () => isDrawing = false,
+                touchstart: (e) => { isDrawing = true; e.preventDefault(); const r = canvas.getBoundingClientRect(); scratch(e.touches[0].clientX - r.left, e.touches[0].clientY - r.top); },
+                touchmove: (e) => { if(isDrawing) { e.preventDefault(); const r = canvas.getBoundingClientRect(); scratch(e.touches[0].clientX - r.left, e.touches[0].clientY - r.top); checkScratch(); } }
+            };
+
+            for (let ev in events) canvas.addEventListener(ev, events[ev]);
+
+            let revealed = false;
+            function checkScratch() {
+                if(revealed) return;
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                let clearPixels = 0;
+                for (let i = 3; i < imageData.data.length; i += 4) {
+                    if (imageData.data[i] === 0) clearPixels++;
+                }
+                
+                // If 40% scratched
+                if (clearPixels / (canvas.width * canvas.height) > 0.4) {
+                    revealed = true;
+                    canvas.style.transition = 'opacity 1s';
+                    canvas.style.opacity = '0';
+                    setTimeout(() => {
+                        canvas.remove(); // Remove canvas
+                        document.querySelector('.scratch-hint').style.display = 'none';
+                        myVideo.style.display = 'block'; // Show video
+                        myVideo.play(); // Auto play video
+                    }, 1000);
+                }
+            }
+        }
+
+        // --- STAGE 3: VIDEO ENDS ---
+        myVideo.onended = function() {
+            questionBox.style.display = 'block'; // Show question
+        };
+
+        // --- STAGE 4: YES BUTTON ---
+        function handleYes() {
+            scratchStage.classList.remove('active');
+            successStage.classList.add('active');
+            fireConfetti();
+        }
+
+        function fireConfetti() {
+            const duration = 3 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: Math.random(), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        // --- STAGE 5: NO BUTTON (THE PRANK) ---
+        async function handleNo() {
+            scratchStage.classList.remove('active');
+            failStage.classList.add('active');
+            
+            const messages = [
+                "Mrugank is sad...",
+                "Do you want your boyfriend to be sad?",
+                "Do you?",
+                "No na?",
+                "But how come you clicked no?",
+                "Now Do it all again,",
+                "and make sure you press Yes."
+            ];
+
+            const textContainer = document.getElementById('failText');
+            
+            // Loop through messages with delay
+            for (let i = 0; i < messages.length; i++) {
+                textContainer.innerText = messages[i];
+                await new Promise(r => setTimeout(r, 2500)); // Wait 2.5 seconds per text
+            }
+            
+            // Reload page to restart
+            location.reload();
+        }
+    </script>
+</body>
+</html>
